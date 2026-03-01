@@ -3,6 +3,8 @@
 import { useState, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Upload, Zap, X } from 'lucide-react'
+import { useTranslation } from '@/hooks/useTranslation'
+import { NDK_VERSIONS, JAVA_VERSIONS } from '@/lib/translations'
 
 interface CompilerFormProps {
   onSubmit: (data: any) => void
@@ -10,9 +12,10 @@ interface CompilerFormProps {
 }
 
 export default function CompilerForm({ onSubmit, isCompiling }: CompilerFormProps) {
+  const { t } = useTranslation()
   const [file, setFile] = useState<File | null>(null)
-  const [ndkVersion, setNdkVersion] = useState('r25c')
-  const [javaVersion, setJavaVersion] = useState('11')
+  const [ndkVersion, setNdkVersion] = useState(NDK_VERSIONS[4])
+  const [javaVersion, setJavaVersion] = useState(JAVA_VERSIONS[1])
   const [compilerType, setCompilerType] = useState<'ndk' | 'java'>('java')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const dragOverRef = useRef(false)
@@ -68,7 +71,7 @@ export default function CompilerForm({ onSubmit, isCompiling }: CompilerFormProp
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* File Upload */}
       <div>
-        <label className="block text-sm font-medium text-foreground mb-2">Source File</label>
+        <label className="block text-sm font-medium text-foreground mb-2">{t.compiler.uploadFile}</label>
         <div
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
@@ -89,10 +92,10 @@ export default function CompilerForm({ onSubmit, isCompiling }: CompilerFormProp
           />
           <Upload className="w-8 h-8 text-accent mx-auto mb-2" />
           <p className="text-foreground font-medium mb-1">
-            {file ? file.name : 'Drag and drop your file here'}
+            {file ? file.name : t.compiler.dragDrop.split(' or ')[0]}
           </p>
           <p className="text-xs text-muted-foreground">
-            {file ? 'Click to change' : 'or click to select'}
+            {file ? t.compiler.dragDrop.split(' or ')[1] : t.compiler.dragDrop.split(' or ')[1]}
           </p>
         </div>
       </div>
@@ -119,7 +122,7 @@ export default function CompilerForm({ onSubmit, isCompiling }: CompilerFormProp
 
       {/* Compiler Type */}
       <div>
-        <label className="block text-sm font-medium text-foreground mb-2">Compiler Type</label>
+        <label className="block text-sm font-medium text-foreground mb-2">{t.compiler.compilerType}</label>
         <div className="space-y-2">
           <label className="flex items-center gap-3 cursor-pointer">
             <input
@@ -130,7 +133,7 @@ export default function CompilerForm({ onSubmit, isCompiling }: CompilerFormProp
               onChange={(e) => setCompilerType(e.target.value as 'java' | 'ndk')}
               className="w-4 h-4 border border-border rounded-full bg-background"
             />
-            <span className="text-sm text-foreground">Java Compiler</span>
+            <span className="text-sm text-foreground">{t.compiler.java}</span>
           </label>
           <label className="flex items-center gap-3 cursor-pointer">
             <input
@@ -141,7 +144,7 @@ export default function CompilerForm({ onSubmit, isCompiling }: CompilerFormProp
               onChange={(e) => setCompilerType(e.target.value as 'java' | 'ndk')}
               className="w-4 h-4 border border-border rounded-full bg-background"
             />
-            <span className="text-sm text-foreground">NDK (C/C++)</span>
+            <span className="text-sm text-foreground">{t.compiler.ndk}</span>
           </label>
         </div>
       </div>
@@ -149,16 +152,17 @@ export default function CompilerForm({ onSubmit, isCompiling }: CompilerFormProp
       {/* NDK Version */}
       {compilerType === 'ndk' && (
         <div>
-          <label className="block text-sm font-medium text-foreground mb-2">NDK Version</label>
+          <label className="block text-sm font-medium text-foreground mb-2">{t.compiler.ndkVersion}</label>
           <select
             value={ndkVersion}
             onChange={(e) => setNdkVersion(e.target.value)}
             className="w-full px-3 py-2 bg-background border border-border rounded text-foreground text-sm"
           >
-            <option value="r21e">NDK r21e</option>
-            <option value="r23c">NDK r23c</option>
-            <option value="r25c">NDK r25c</option>
-            <option value="r26d">NDK r26d</option>
+            {NDK_VERSIONS.map((version) => (
+              <option key={version} value={version}>
+                NDK {version}
+              </option>
+            ))}
           </select>
         </div>
       )}
@@ -166,16 +170,17 @@ export default function CompilerForm({ onSubmit, isCompiling }: CompilerFormProp
       {/* Java Version */}
       {compilerType === 'java' && (
         <div>
-          <label className="block text-sm font-medium text-foreground mb-2">Java Version</label>
+          <label className="block text-sm font-medium text-foreground mb-2">{t.compiler.javaVersion}</label>
           <select
             value={javaVersion}
             onChange={(e) => setJavaVersion(e.target.value)}
             className="w-full px-3 py-2 bg-background border border-border rounded text-foreground text-sm"
           >
-            <option value="8">Java 8</option>
-            <option value="11">Java 11</option>
-            <option value="17">Java 17</option>
-            <option value="21">Java 21</option>
+            {JAVA_VERSIONS.map((version) => (
+              <option key={version} value={version}>
+                {version}
+              </option>
+            ))}
           </select>
         </div>
       )}
@@ -188,7 +193,7 @@ export default function CompilerForm({ onSubmit, isCompiling }: CompilerFormProp
         size="lg"
       >
         <Zap className="w-4 h-4" />
-        {isCompiling ? 'Compiling...' : 'Compile Now'}
+        {isCompiling ? t.compiler.compiling : t.compiler.compile}
       </Button>
     </form>
   )
