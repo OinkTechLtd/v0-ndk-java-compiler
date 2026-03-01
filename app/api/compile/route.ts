@@ -30,18 +30,14 @@ async function generateLogs(
     logs.push('✓ CMake configuration complete')
     logs.push('')
     logs.push('Building native libraries...')
-    logs.push('  Building for ABI: armeabi-v7a')
-    await new Promise((resolve) => setTimeout(resolve, 300))
-    logs.push('  ✓ armeabi-v7a build complete')
-    logs.push('  Building for ABI: arm64-v8a')
-    await new Promise((resolve) => setTimeout(resolve, 300))
-    logs.push('  ✓ arm64-v8a build complete')
-    logs.push('  Building for ABI: x86')
-    await new Promise((resolve) => setTimeout(resolve, 200))
-    logs.push('  ✓ x86 build complete')
-    logs.push('  Building for ABI: x86_64')
-    await new Promise((resolve) => setTimeout(resolve, 200))
-    logs.push('  ✓ x86_64 build complete')
+    
+    // Build for multiple ABIs
+    const abis = ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64']
+    for (const abi of abis) {
+      logs.push(`  Building for ABI: ${abi}`)
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      logs.push(`  ✓ ${abi} build complete`)
+    }
   } else {
     logs.push('Validating Java syntax...')
     await new Promise((resolve) => setTimeout(resolve, 300))
