@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { ArrowLeft, Upload, Zap, Download, Copy, Check, Terminal } from 'lucide-react'
+import { ArrowLeft, Upload, Zap, Download, Copy, Check, Terminal, X } from 'lucide-react'
 import CompilerForm from '@/components/compiler/CompilerForm'
 import CompilationLogs from '@/components/compiler/CompilationLogs'
 import { useTranslation } from '@/hooks/useTranslation'
@@ -120,60 +120,88 @@ export default function CompilerPage() {
 
             {/* Results Section */}
             {compilationResult && (
-              <Card className="border-border bg-card/50 p-6">
-                <h2 className="text-xl font-semibold text-foreground mb-4 flex items-center gap-2">
-                  <Check className="w-5 h-5 text-green-500" />
-                  {t.compiler.success}
+              <Card className={`border-border bg-card/50 p-6 ${!compilationResult.success ? 'border-red-500/50' : ''}`}>
+                <h2 className={`text-xl font-semibold mb-4 flex items-center gap-2 ${
+                  compilationResult.success ? 'text-foreground' : 'text-red-400'
+                }`}>
+                  {compilationResult.success ? (
+                    <>
+                      <Check className="w-5 h-5 text-green-500" />
+                      {t.compiler.success}
+                    </>
+                  ) : (
+                    <>
+                      <X className="w-5 h-5 text-red-500" />
+                      Compilation Failed
+                    </>
+                  )}
                 </h2>
 
                 <div className="space-y-4">
-                  <div className="bg-background/50 rounded border border-border p-4">
-                    <p className="text-sm text-muted-foreground mb-2">{t.compiler.downloadUrl}:</p>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={compilationResult.downloadUrl}
-                        readOnly
-                        className="flex-1 bg-background border border-border rounded px-3 py-2 text-foreground text-sm font-mono"
-                      />
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={copyToClipboard}
-                        className="gap-2"
-                      >
-                        {copied ? (
-                          <>
-                            <Check className="w-4 h-4" />
-                            {t.compiler.copied}
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-4 h-4" />
-                            {t.compiler.copy}
-                          </>
-                        )}
-                      </Button>
+                  {!compilationResult.success && compilationResult.errors && (
+                    <div className="bg-red-500/10 border border-red-500/30 rounded p-4">
+                      <p className="text-sm font-semibold text-red-400 mb-2">Compilation Errors:</p>
+                      <ul className="space-y-1">
+                        {compilationResult.errors.map((error: string, idx: number) => (
+                          <li key={idx} className="text-sm text-red-300 font-mono">
+                            {error}
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                  </div>
+                  )}
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-background/50 rounded border border-border p-4">
-                      <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">{t.compiler.size}</p>
-                      <p className="text-lg font-semibold text-foreground">{compilationResult.outputSize}</p>
-                    </div>
-                    <div className="bg-background/50 rounded border border-border p-4">
-                      <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">{t.compiler.time}</p>
-                      <p className="text-lg font-semibold text-foreground">{compilationResult.compileTime}</p>
-                    </div>
-                  </div>
+                  {compilationResult.success && (
+                    <>
+                      <div className="bg-background/50 rounded border border-border p-4">
+                        <p className="text-sm text-muted-foreground mb-2">{t.compiler.downloadUrl}:</p>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={compilationResult.downloadUrl}
+                            readOnly
+                            className="flex-1 bg-background border border-border rounded px-3 py-2 text-foreground text-sm font-mono"
+                          />
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={copyToClipboard}
+                            className="gap-2"
+                          >
+                            {copied ? (
+                              <>
+                                <Check className="w-4 h-4" />
+                                {t.compiler.copied}
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-4 h-4" />
+                                {t.compiler.copy}
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                      </div>
 
-                  <a href={compilationResult.downloadUrl} download>
-                    <Button className="w-full gap-2">
-                      <Download className="w-4 h-4" />
-                      {t.compiler.download}
-                    </Button>
-                  </a>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="bg-background/50 rounded border border-border p-4">
+                          <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">{t.compiler.size}</p>
+                          <p className="text-lg font-semibold text-foreground">{compilationResult.outputSize}</p>
+                        </div>
+                        <div className="bg-background/50 rounded border border-border p-4">
+                          <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">{t.compiler.time}</p>
+                          <p className="text-lg font-semibold text-foreground">{compilationResult.compileTime}</p>
+                        </div>
+                      </div>
+
+                      <a href={compilationResult.downloadUrl} download>
+                        <Button className="w-full gap-2">
+                          <Download className="w-4 h-4" />
+                          {t.compiler.download}
+                        </Button>
+                      </a>
+                    </>
+                  )}
                 </div>
               </Card>
             )}
