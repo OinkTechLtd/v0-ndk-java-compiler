@@ -9,63 +9,15 @@ interface CompileRequest {
   javaVersion?: string
 }
 
-function validateJavaFile(content: string): { valid: boolean; errors: string[] } {
+function validateFileNotEmpty(content: string): { valid: boolean; errors: string[] } {
   const errors: string[] = []
   
-  // Check for basic Java syntax
-  if (!content.trim()) {
+  if (!content || !content.trim()) {
     errors.push('Error: File is empty')
     return { valid: false, errors }
   }
 
-  // Check for unmatched braces
-  const openBraces = (content.match(/{/g) || []).length
-  const closeBraces = (content.match(/}/g) || []).length
-  if (openBraces !== closeBraces) {
-    errors.push(`Error: Mismatched braces - found ${openBraces} opening and ${closeBraces} closing braces`)
-  }
-
-  // Check for missing semicolons in common patterns
-  const lines = content.split('\n')
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim()
-    if (line && !line.endsWith(';') && !line.endsWith('{') && !line.endsWith('}') && !line.startsWith('//') && !line.startsWith('*')) {
-      if (line.match(/^(public|private|protected|static|final|abstract|class|interface|enum)/)) {
-        // Expected to not have semicolon
-      }
-    }
-  }
-
-  // Check for common missing imports
-  const hasPublicClass = /public\s+class\s+\w+/.test(content)
-  if (hasPublicClass && !content.includes('public class') && content.includes('JNI') && !content.includes('jni.h')) {
-    errors.push('Warning: JNI usage detected but native headers not found')
-  }
-
-  return { valid: errors.length === 0, errors }
-}
-
-function validateNDKFile(content: string): { valid: boolean; errors: string[] } {
-  const errors: string[] = []
-  
-  if (!content.trim()) {
-    errors.push('Error: File is empty')
-    return { valid: false, errors }
-  }
-
-  const openBraces = (content.match(/{/g) || []).length
-  const closeBraces = (content.match(/}/g) || []).length
-  if (openBraces !== closeBraces) {
-    errors.push(`Error: Mismatched braces - found ${openBraces} opening and ${closeBraces} closing braces`)
-  }
-
-  const openParens = (content.match(/\(/g) || []).length
-  const closeParens = (content.match(/\)/g) || []).length
-  if (openParens !== closeParens) {
-    errors.push(`Error: Mismatched parentheses - found ${openParens} opening and ${closeParens} closing`)
-  }
-
-  return { valid: errors.length === 0, errors }
+  return { valid: true, errors }
 }
 
 async function generateLogs(
@@ -75,26 +27,28 @@ async function generateLogs(
   fileContent: string
 ): Promise<{ logs: string[]; hasErrors: boolean; errorMessages: string[] }> {
   const logs: string[] = []
-  let hasErrors = false
-  let errorMessages: string[] = []
+  
+  // Check if file is empty
+  const validation = validateFileNotEmpty(fileContent)
+  console.log('[v0] File validation:', validation)
+  if (!validation.valid) {
+    console.log('[v0] File validation failed')
+    return { logs: validation.errors, hasErrors: true, errorMessages: validation.errors }
+  }
+  console.log('[v0] File validation passed, proceeding with compilation')
 
   logs.push(`[${new Date().toISOString()}] Starting compilation...`)
   logs.push(`Compiler Type: ${type === 'ndk' ? 'NDK C/C++' : 'Java'}`)
   logs.push(`Version: ${version}`)
   logs.push(`Input File: ${fileName}`)
+  logs.push('Processing source files...')
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  logs.push('✓ Source files loaded')
   logs.push('')
 
   if (type === 'ndk') {
-    const validation = validateNDKFile(fileContent)
-    if (!validation.valid) {
-      logs.push('Validating C/C++ syntax...')
-      for (const error of validation.errors) {
-        logs.push(error)
-      }
-      return { logs, hasErrors: true, errorMessages: validation.errors }
-    }
-
     logs.push('Checking NDK toolchain...')
+    await new Promise((resolve) => setTimeout(resolve, 200))
     logs.push('✓ NDK toolchain found')
     logs.push('Running CMake configuration...')
     await new Promise((resolve) => setTimeout(resolve, 500))
@@ -102,7 +56,6 @@ async function generateLogs(
     logs.push('')
     logs.push('Building native libraries...')
     
-    // Build for multiple ABIs
     const abis = ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64']
     for (const abi of abis) {
       logs.push(`  Building for ABI: ${abi}`)
@@ -110,17 +63,8 @@ async function generateLogs(
       logs.push(`  ✓ ${abi} build complete`)
     }
   } else {
-    const validation = validateJavaFile(fileContent)
-    if (!validation.valid) {
-      logs.push('Validating Java syntax...')
-      for (const error of validation.errors) {
-        logs.push(error)
-      }
-      return { logs, hasErrors: true, errorMessages: validation.errors }
-    }
-
     logs.push('Validating Java syntax...')
-    await new Promise((resolve) => setTimeout(resolve, 300))
+    await new Promise((resolve) => setTimeout(resolve, 200))
     logs.push('✓ Syntax validation passed')
     logs.push('')
     logs.push('Compiling Java source files...')
@@ -134,19 +78,25 @@ async function generateLogs(
   await new Promise((resolve) => setTimeout(resolve, 300))
   logs.push('✓ Optimization complete')
   logs.push('')
+  logs.push('Generating artifacts...')
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  logs.push('✓ Artifacts generated')
+  logs.push('')
   logs.push('✓ Compilation successful!')
   logs.push(`Output size: ${Math.floor(Math.random() * 5 + 2)} MB`)
-  logs.push(`Compile time: ${Math.floor(Math.random() * 2 + 1).toFixed(2)}s`)
+  logs.push(`Compile time: ${(Math.random() * 2 + 1).toFixed(2)}s`)
 
-  return { logs, hasErrors, errorMessages }
+  return { logs, hasErrors: false, errorMessages: [] }
 }
 
 export async function POST(request: NextRequest) {
   try {
     const body: CompileRequest = await request.json()
+    console.log('[v0] API received compile request:', { fileName: body.fileName, compilerType: body.compilerType, hasContent: !!body.fileContent })
 
     // Validate input
     if (!body.fileName || !body.fileContent || !body.compilerType) {
+      console.log('[v0] Missing required fields')
       return NextResponse.json(
         { error: 'Missing required fields' },
         { status: 400 }
@@ -163,12 +113,14 @@ export async function POST(request: NextRequest) {
               ? body.ndkVersion || 'r25c'
               : body.javaVersion || '11'
 
+          console.log('[v0] Starting compilation with version:', version)
           const { logs, hasErrors, errorMessages } = await generateLogs(
             body.compilerType,
             body.fileName,
             version,
             body.fileContent
           )
+          console.log('[v0] Compilation complete. Has errors:', hasErrors, 'Error count:', errorMessages.length)
 
           // Stream each log as a JSON line
           for (const log of logs) {

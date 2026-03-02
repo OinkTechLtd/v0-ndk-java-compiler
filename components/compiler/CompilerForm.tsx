@@ -56,13 +56,14 @@ export default function CompilerForm({ onSubmit, isCompiling }: CompilerFormProp
     const reader = new FileReader()
     reader.onload = (event) => {
       const content = event.target?.result as string
-      onSubmit({
+      const formData = {
         fileName: file.name,
         fileContent: content,
-        ndkVersion,
-        javaVersion,
-        compilerType,
-      })
+        compilerType: compilerType,
+        ...(compilerType === 'ndk' ? { ndkVersion } : { javaVersion }),
+      }
+      console.log('[v0] Submitting form:', { fileName: formData.fileName, compilerType: formData.compilerType })
+      onSubmit(formData)
     }
     reader.readAsText(file)
   }
