@@ -23,12 +23,14 @@ export default function CompilerPage() {
     setCompilationResult(null)
 
     try {
+      console.log('[v0] Sending compile request:', formData)
       const response = await fetch('/api/compile', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
       })
 
+      console.log('[v0] Response status:', response.status)
       const reader = response.body?.getReader()
       const decoder = new TextDecoder()
       let newLogs: string[] = []
@@ -44,20 +46,23 @@ export default function CompilerPage() {
           for (const line of lines) {
             try {
               const data = JSON.parse(line)
+              console.log('[v0] Parsed data:', data)
               if (data.log) {
                 newLogs.push(data.log)
                 setLogs([...newLogs])
               }
               if (data.status === 'complete') {
+                console.log('[v0] Compilation complete:', data.result)
                 setCompilationResult(data.result)
               }
-            } catch {
-              // Skip invalid JSON
+            } catch (e) {
+              console.log('[v0] Failed to parse JSON:', line)
             }
           }
         }
       }
     } catch (error) {
+      console.log('[v0] Error:', error)
       setLogs((prev) => [...prev, `Error: ${error instanceof Error ? error.message : 'Unknown error'}`])
     } finally {
       setIsCompiling(false)

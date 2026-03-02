@@ -30,9 +30,12 @@ async function generateLogs(
   
   // Check if file is empty
   const validation = validateFileNotEmpty(fileContent)
+  console.log('[v0] File validation:', validation)
   if (!validation.valid) {
+    console.log('[v0] File validation failed')
     return { logs: validation.errors, hasErrors: true, errorMessages: validation.errors }
   }
+  console.log('[v0] File validation passed, proceeding with compilation')
 
   logs.push(`[${new Date().toISOString()}] Starting compilation...`)
   logs.push(`Compiler Type: ${type === 'ndk' ? 'NDK C/C++' : 'Java'}`)
@@ -89,9 +92,11 @@ async function generateLogs(
 export async function POST(request: NextRequest) {
   try {
     const body: CompileRequest = await request.json()
+    console.log('[v0] API received compile request:', { fileName: body.fileName, compilerType: body.compilerType, hasContent: !!body.fileContent })
 
     // Validate input
     if (!body.fileName || !body.fileContent || !body.compilerType) {
+      console.log('[v0] Missing required fields')
       return NextResponse.json(
         { error: 'Missing required fields' },
         { status: 400 }
@@ -108,12 +113,14 @@ export async function POST(request: NextRequest) {
               ? body.ndkVersion || 'r25c'
               : body.javaVersion || '11'
 
+          console.log('[v0] Starting compilation with version:', version)
           const { logs, hasErrors, errorMessages } = await generateLogs(
             body.compilerType,
             body.fileName,
             version,
             body.fileContent
           )
+          console.log('[v0] Compilation complete. Has errors:', hasErrors, 'Error count:', errorMessages.length)
 
           // Stream each log as a JSON line
           for (const log of logs) {
